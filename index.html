@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Minhas Finanças Pessoais - Elite Máxima</title>
+  
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finanças">
+  <meta name="theme-color" content="#fff0f5" id="meta-theme-color">
+  
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2ZmYjZjMSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjUwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZmlsbD0iI2ZmZiI+JDwvdGV4dD48L3N2Zz4=">
+  <link rel="manifest" id="manifest-link">
+
+  <!-- Biblioteca de Gráficos Profissionais -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Biblioteca Three.js para Artefatos 3D -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Arquivo de Estilos -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Manifesto e Configurações de PWA -->
+  <script>
+    const appManifest = { 
+      "name": "Finanças Elite", 
+      "short_name": "Finanças", 
+      "start_url": ".", 
+      "display": "standalone", 
+      "background_color": "#000000", 
+      "theme_color": "#b829ea", 
+      "icons": [{ 
+        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2ZmYjZjMSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjUwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZmlsbD0iI2ZmZiI+JDwvdGV4dD48L3N2Zz4=", 
+        "sizes": "192x192", 
+        "type": "image/svg+xml" 
+      }] 
+    };
+    const manifestBlob = new Blob([JSON.stringify(appManifest)], {type: 'application/json'});
+    document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+  </script>
+
+  <!-- Fundo de Partículas -->
+  <div id="bg-effects-container"></div>
+
+  <!-- Sobreposição Escura do Menu Mobile (Overlay) -->
+  <div id="mobile-overlay" onclick="fecharMenuMobile()"></div>
+
+  <!-- BOTÃO FLUTUANTE GLOBAL -->
+  <button class="fab-btn" onclick="abrirModalAdd()" id="main-fab" style="display:none;">+</button>
+
+  <!-- MODAL DO BOTÃO FLUTUANTE -->
+  <div class="modal-overlay" id="modal-quick-add" onclick="fecharModalAdd(event)">
+    <div class="modal-box glass-panel" onclick="event.stopPropagation()">
+      <h2 style="color: var(--text-title); margin-bottom: 20px; font-size: 1.5rem; text-align: center;">⚡ Lançamento Jato</h2>
+      
+      <div class="form-group" style="margin-bottom: 15px;">
+        <label>Mês de Referência</label>
+        <select id="modal-mes"></select>
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 15px;">
+        <label>Descrição <span style="font-size:0.7rem; color:var(--accent-gold)">(Auto A.I.)</span></label>
+        <input type="text" id="modal-desc" placeholder="Ex: iFood, Uber..." oninput="autoCategorizarAIPorInput('modal-desc', 'modal-cat')">
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 15px;">
+        <label>Valor (R$)</label>
+        <input type="number" id="modal-val" placeholder="0.00" step="0.01">
+      </div>
+      
+      <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+        <div class="form-group" style="flex: 1; min-width: 0;">
+          <label>Categoria</label>
+          <select id="modal-cat">
+            <option value="Essencial">Essencial</option>
+            <option value="Mobilidade">Mobilidade</option>
+            <option value="Lazer">Lazer</option>
+            <option value="Hardware">Hardware</option>
+            <option value="Receita">Receita</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 0;">
+          <label>Tipo</label>
+          <select id="modal-tipo">
+            <option value="expense">Saída</option>
+            <option value="income">Entrada</option>
+          </select>
+        </div>
+      </div>
+      
+      <div style="display: flex; gap: 15px;">
+        <button class="btn-danger" style="flex:1; padding: 15px; font-size: 1rem;" onclick="fecharModalAdd()">Cancelar</button>
+        <button class="btn-success" style="flex:2; padding: 15px; font-size: 1.1rem; background: var(--text-title);" onclick="salvarModalAdd()">Lançar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA DE LOGIN -->
+  <div id="login-wrapper">
+    <div id="login-screen" class="glass-panel">
+      <h1>Finanças Elite Absoluta</h1>
+      <p style="color: var(--text-muted); margin-bottom: 30px; font-size: 1rem; font-weight: 500;">Acesso Exclusivo</p>
+      <div style="width: 100%; margin-bottom: 30px;">
+        <input type="password" id="password-input" placeholder="Digite sua senha" onkeypress="if(event.key === 'Enter') realizarLogin()">
+      </div>
+      <button class="btn-primary" onclick="realizarLogin()">Desbloquear Sistema</button>
+      <p id="login-error" style="color: var(--accent-red); font-size: 0.95rem; margin-top: 20px; opacity: 0; font-weight: 600;">Senha incorreta. A senha é evilyn.</p>
+    </div>
+  </div>
+
+  <!-- SISTEMA PRINCIPAL -->
+  <div id="app-screen">
+    
+    <!-- BARRA SUPERIOR MOBILE (MENU HAMBÚRGUER) -->
+    <div id="mobile-topbar" class="glass-panel">
+      <button class="hamburger-btn" onclick="abrirMenuMobile()">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <h3 style="color: var(--text-title); font-size: 1.3rem; font-weight: 800; margin: 0; text-transform: uppercase; letter-spacing: 1px;">Visão Geral</h3>
+      <div style="width: 32px;"></div> <!-- Espaçador Invisível -->
+    </div>
+
+    <div class="dashboard-container">
+      
+      <!-- MENU LATERAL / NAVEGAÇÃO -->
+      <div class="sidebar glass-panel" id="sidebar-menu">
+        
+        <!-- Cabeçalho de Perfil Elite (Responsivo e Deslumbrante) -->
+        <div class="perfil-elite">
+          <button class="close-menu-btn" onclick="fecharMenuMobile()">✕</button>
+          <div class="avatar-box">👑</div>
+          <h3 class="perfil-nome">Estevão Rodrigues</h3>
+          <p class="perfil-status">Desenvolvedor Elite</p>
+        </div>
+
+        <button class="theme-toggle" onclick="toggleTheme()" id="btn-theme">✨ Mudar Tema</button>
+        
+        <h2 style="color: var(--accent-gold); margin-top: 5px;">Painel de Bordo</h2>
+        <button class="nav-btn" id="btn-dashboard" onclick="abrirView('dashboard')" style="font-weight: 800;">👑 Resumo do Ano</button>
+        <button class="nav-btn" id="btn-ajuda" onclick="abrirView('ajuda')">📖 Guia do Sistema</button>
+
+        <hr class="divisor-menu">
+        
+        <h2>Planilha Mensal</h2>
+        <div id="months-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+
+        <hr class="divisor-menu">
+        
+        <h2>Automação & Projetos</h2>
+        <button class="nav-btn" id="btn-contas" onclick="abrirView('contas')">🏦 Contas Automáticas</button>
+        <button class="nav-btn" id="btn-metas" onclick="abrirView('metas')">🎯 Cofres de Metas</button>
+        <button class="nav-btn" id="btn-freelance" onclick="abrirView('freelance')">💻 Gestão Freelance</button>
+        <button class="nav-btn" id="btn-analytics" onclick="abrirView('analytics')">📊 Visão Analítica</button>
+        
+        <hr class="divisor-menu">
+        
+        <h2>Banco de Dados</h2>
+        <button class="btn-action-side" onclick="document.getElementById('file-csv').click()">📥 Ler Extrato Banco (CSV)</button>
+        <input type="file" id="file-csv" style="display:none" accept=".csv" onchange="importarCSV(event)">
+        
+        <button class="btn-action-side" onclick="exportarBackup()">📤 Fazer Backup (JSON)</button>
+        
+        <button class="btn-action-side" onclick="document.getElementById('file-import').click()">📥 Subir Backup</button>
+        <input type="file" id="file-import" style="display:none" accept=".json" onchange="importarBackup(event)">
+        
+        <button class="nav-btn btn-sair" onclick="sair()">Bloquear e Sair</button>
+      </div>
+
+      <!-- VISÕES DE CONTEÚDO -->
+
+      <!-- VIEW: DASHBOARD CENTRAL -->
+      <div id="view-dashboard" class="content-view">
+        <div class="header-top">
+          <h2 class="view-title">Ano de 2026</h2>
+          <div class="patrimonio-badge" id="patrimonio-badge-dash">👑 Patrimônio: R$ 0,00</div>
+        </div>
+
+        <!-- CONTAINER 3D MAGIC -->
+        <div id="magic-3d-container" class="glass-panel" style="width: 100%; height: 280px; margin-bottom: 10px; border-radius: 24px; overflow: hidden; display: flex; justify-content: center; align-items: center; position: relative; border: 2px solid var(--glass-border);">
+          <!-- O Canvas do Three.js vai injetar aqui -->
+        </div>
+
+        <div class="summary-cards" style="margin-bottom: 10px;">
+          <div class="card glass-panel" style="border-bottom: 4px solid var(--accent-purple);">
+            <h3>Total Guardado nos Cofres</h3>
+            <div class="amount text-purple" id="dash-cofres">R$ 0,00</div>
+          </div>
+          <div class="card glass-panel" style="border-bottom: 4px solid var(--accent-red);">
+            <h3>Maior Despesa do Ano</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;" id="dash-maior-desc">Nenhuma</p>
+            <div class="amount text-red" id="dash-maior-val">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="glass-panel dash-chart-box" style="padding: 30px;">
+          <h3 style="color: var(--text-title); font-size: 1.4rem; margin-bottom: 20px;">Evolução do Saldo Livre (Mês a Mês)</h3>
+          <div class="chart-container">
+            <canvas id="line-chart-ano"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: GUIA RÁPIDO -->
+      <div id="view-ajuda" class="content-view">
+        <h2 class="view-title">📖 Manual da Realeza</h2>
+        
+        <div class="help-card glass-panel">
+          <h3>💵 Lançamentos e o Botão (+)</h3>
+          <p>Para o dia a dia, basta clicar no <strong>botão flutuante (+)</strong> ali embaixo. Ele serve para qualquer tela! Se quiser ver o extrato completo do mês, clique no nome do mês no menu lateral.</p>
+        </div>
+        
+        <div class="help-card glass-panel">
+          <h3>🧠 Inteligência Artificial (A.I.)</h3>
+          <p>O aplicativo lê o que você escreve. Ao lançar algo, digite "Ifood", "Pizza", "Uber" ou "Placa Mãe" e veja ele trocar a categoria sozinho para te poupar tempo de preenchimento.</p>
+        </div>
+        
+        <div class="help-card glass-panel">
+          <h3>🏦 Central de Automações</h3>
+          <p>Para contas fixas e parcelas, não digite todo mês. Cadastre na aba "Contas Automáticas" e o robô financeiro cuidará delas o ano todo para você.</p>
+        </div>
+        
+        <div class="help-card glass-panel">
+          <h3>👑 Inteligência de Saldo</h3>
+          <p>Seu Saldo Livre é inteligente: ele guarda o que sobrou dos meses passados e joga para a frente. O emblema dourado no topo é seu Patrimônio Total de vida.</p>
+        </div>
+      </div>
+
+      <!-- VIEW: MÊS ESPECÍFICO -->
+      <div id="view-mes" class="content-view">
+        <div class="header-top">
+          <h2 class="view-title" id="current-month-title">Janeiro</h2>
+          <div class="patrimonio-badge" id="patrimonio-badge">👑 Patrimônio: R$ 0,00</div>
+        </div>
+
+        <div class="summary-cards">
+          <div class="card glass-panel card-ganho">
+            <h3>Ganhos do Mês</h3>
+            <div class="amount text-green" id="res-ent">R$ 0,00</div>
+          </div>
+          <div class="card glass-panel card-gasto">
+            <h3>Gastos do Mês</h3>
+            <div class="amount text-red" id="res-sai">R$ 0,00</div>
+          </div>
+          <div class="card glass-panel card-falta" id="card-pendente">
+            <h3>Falta Pagar</h3>
+            <div class="amount text-yellow" id="res-pen">R$ 0,00</div>
+          </div>
+          <div class="card glass-panel card-destaque" style="border: 2px solid var(--text-title); background: var(--glass-bg);">
+            <h3 style="color: var(--text-main);">Saldo Livre Real</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600;" id="texto-acumulado">Soma + Meses Passados</p>
+            <div class="amount text-blue" id="res-saldo-real">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="entry-form glass-panel">
+          <div style="width: 100%; margin-bottom: 10px;">
+            <h3 style="color: var(--text-title); font-size: 1.4rem;">Lançamento Avulso (Local)</h3>
+          </div>
+          
+          <div class="form-group desc-group">
+            <label>O que foi? <span style="font-size:0.7rem; color:var(--accent-gold)">(Auto A.I.)</span></label>
+            <input type="text" id="add-desc" placeholder="Ex: Hambúrguer, Peça do PC" autocomplete="off" oninput="autoCategorizarAIPorInput('add-desc', 'add-cat')">
+          </div>
+          
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input type="number" id="add-val" placeholder="0.00" step="0.01">
+          </div>
+          
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="add-cat">
+              <option value="Essencial">Essencial / Casa</option>
+              <option value="Mobilidade">Transporte / Carona</option>
+              <option value="Lazer">Lazer / Assinaturas</option>
+              <option value="Hardware">Tecnologia / PC</option>
+              <option value="Receita">Receita / Salário</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Fluxo</label>
+            <select id="add-tipo">
+              <option value="expense">Saída (Gastei)</option>
+              <option value="income">Entrada (Ganhei)</option>
+            </select>
+          </div>
+          
+          <button class="btn-primary" onclick="addAvulso()" style="width: auto; padding: 0 50px;">Registrar</button>
+        </div>
+
+        <div class="data-table-container glass-panel">
+          <h3 style="color: var(--text-title); margin-bottom: 20px; font-size: 1.4rem;">Histórico do Mês</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Conta / Descrição</th>
+                <th>Valor</th>
+                <th>Dívida Restante</th>
+                <th>Status</th>
+                <th>Gestão</th>
+              </tr>
+            </thead>
+            <tbody id="lista-mes"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW: AUTOMAÇÕES GLOBAIS -->
+      <div id="view-contas" class="content-view">
+        <h2 class="view-title">🏦 Automações</h2>
+        
+        <div class="entry-form glass-panel">
+          <div class="form-group desc-group">
+            <label>Nome do Contrato / Compra</label>
+            <input type="text" id="g-desc" placeholder="Ex: Mensalidade Academia" autocomplete="off">
+          </div>
+          
+          <div class="form-group">
+            <label>Valor TOTAL cheio</label>
+            <input type="number" id="g-val" placeholder="Ex: 1500.00" step="0.01">
+          </div>
+          
+          <div class="form-group">
+            <label>Começa em qual mês?</label>
+            <select id="g-mes"></select>
+          </div>
+          
+          <div class="form-group">
+            <label>Regra</label>
+            <select id="g-mod" onchange="document.getElementById('g-parc-box').style.display = this.value === 'p' ? 'flex' : 'none'">
+              <option value="p">Parcelada (Tem Fim)</option>
+              <option value="f">Fixa Mensal (Infinita)</option>
+            </select>
+          </div>
+          
+          <div class="form-group" id="g-parc-box">
+            <label>Nº de Parcelas</label>
+            <input type="number" id="g-parc" value="3" min="2">
+          </div>
+          
+          <button class="btn-primary" onclick="addGlobal()" style="width: auto; padding: 0 50px;">Ativar Robô</button>
+        </div>
+        
+        <div class="data-table-container glass-panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome da Automação</th>
+                <th>Valor Original</th>
+                <th>Comportamento</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="lista-global"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW: METAS (COFRES) -->
+      <div id="view-metas" class="content-view">
+        <h2 class="view-title">🎯 Cofres Pessoais</h2>
+        
+        <div class="entry-form glass-panel">
+          <div class="form-group desc-group">
+            <label>Nome do Objetivo</label>
+            <input type="text" id="m-desc" placeholder="Ex: Peças Novas" autocomplete="off">
+          </div>
+          
+          <div class="form-group">
+            <label>Preço Final (R$)</label>
+            <input type="number" id="m-alvo" placeholder="800.00" step="0.01">
+          </div>
+          
+          <div class="form-group">
+            <label>Valor Inicial Guardado</label>
+            <input type="number" id="m-atual" placeholder="0.00" step="0.01">
+          </div>
+          
+          <button class="btn-primary" onclick="addMeta()" style="width: auto; padding: 0 50px;">Construir Cofre</button>
+        </div>
+        
+        <div class="data-table-container glass-panel list-metas-container" id="lista-metas" style="padding: 30px; border-radius: 24px;"></div>
+      </div>
+
+      <!-- VIEW: FREELANCE -->
+      <div id="view-freelance" class="content-view">
+        <h2 class="view-title">💻 Projetos Web</h2>
+        
+        <div class="entry-form glass-panel">
+          <div class="form-group desc-group">
+            <label>Cliente / Sistema</label>
+            <input type="text" id="f-desc" placeholder="Ex: API Python" autocomplete="off">
+          </div>
+          
+          <div class="form-group">
+            <label>Fechado por (R$)</label>
+            <input type="number" id="f-alvo" placeholder="3000.00" step="0.01">
+          </div>
+          
+          <div class="form-group">
+            <label>Sinal / Adiantamento</label>
+            <input type="number" id="f-atual" placeholder="0.00" step="0.01">
+          </div>
+          
+          <button class="btn-primary" onclick="addFreelance()" style="width: auto; padding: 0 50px;">Registrar Job</button>
+        </div>
+        
+        <div class="data-table-container glass-panel list-freela-container" id="lista-freelance" style="padding: 30px; border-radius: 24px;"></div>
+      </div>
+
+      <!-- VIEW: ANALYTICS -->
+      <div id="view-analytics" class="content-view">
+        <h2 class="view-title">📊 Raio-X do Mês</h2>
+        
+        <div class="glass-panel dash-chart-box" style="padding: 30px; display: flex; flex-direction: column; align-items: center; gap: 20px;">
+          <div class="chart-container" style="max-width: 400px; height: 350px;">
+            <canvas id="donut-chart"></canvas>
+          </div>
+          <div id="legenda-analytics" style="width: 100%; display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Arquivo de Funções Core -->
+  <script src="script.js"></script>
+</body>
+</html>
